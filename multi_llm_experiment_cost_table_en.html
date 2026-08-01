@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-LLM Experiment Cost Table</title>
+  <style>
+    :root {
+      --bg: #f3f5f7;
+      --panel: #ffffff;
+      --ink: #17202a;
+      --muted: #667281;
+      --line: #dce2e8;
+      --line-soft: #edf0f3;
+      --accent: #2856a3;
+      --accent-soft: #eaf0fb;
+      --good: #1f6b48;
+      --warn: #8a5a12;
+      --shadow: 0 8px 24px rgba(26, 38, 56, 0.07);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1580px; margin: 0 auto; padding: 28px; }
+    .topbar { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.035em; }
+    .subtitle { max-width: 900px; margin: 7px 0 0; color: var(--muted); }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .pill { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); padding: 7px 11px; font-size: 12px; white-space: nowrap; }
+    .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--good); }
+    .notice { margin-bottom: 18px; padding: 11px 14px; border-radius: 11px; border: 1px solid #ead5a8; background: #fff8e9; color: #6f4d13; font-size: 13px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 19px; border-bottom: 1px solid var(--line); }
+    .panel-head h2 { margin: 0; font-size: 17px; }
+    .panel-head p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .panel-body { padding: 18px; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .btn { border: 1px solid #cbd4df; background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 650; }
+    .btn:hover { border-color: #9eacbd; }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    select, .num, .text-input { width: 100%; border: 1px solid #ccd4dc; background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 9px; outline: none; }
+    select:focus, .num:focus, .text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .filter-row { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr auto; gap: 10px; margin-bottom: 14px; align-items: end; }
+    .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; }
+    .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .metric { background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; padding: 12px; }
+    .metric .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+    .metric .value { font-size: 21px; font-weight: 760; margin-top: 5px; letter-spacing: -.025em; }
+    .metric .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 1180px; border-collapse: collapse; }
+    th { position: sticky; top: 0; z-index: 2; background: #fafbfd; text-align: left; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; padding: 10px 9px; border-bottom: 1px solid var(--line); }
+    td { padding: 12px 9px; border-bottom: 1px solid var(--line-soft); font-size: 13px; vertical-align: middle; }
+    tbody tr { transition: background 100ms ease; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .right { text-align: right; }
+    .mono { font-variant-numeric: tabular-nums; }
+    .plan-id { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .plan-title { font-weight: 730; margin-top: 2px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px; border: 1px solid var(--line); background: #fff; font-size: 11px; white-space: nowrap; margin: 2px 4px 2px 0; }
+    .badge.blue { border-color: #bdccea; background: #f2f6fd; color: #284d89; }
+    .badge.brown { border-color: #d8c5b3; background: #fbf6f1; color: #775438; }
+    .tag { display: inline-flex; border-radius: 999px; padding: 3px 7px; font-size: 10px; font-weight: 730; white-space: nowrap; }
+    .tag.recommended { color: var(--good); background: #eaf6ef; }
+    .tag.strongest { color: #6e4910; background: #fff2d9; }
+    .tag.full { color: #5e3e83; background: #f2ebfa; }
+    .small { color: var(--muted); font-size: 11px; }
+    .cost { font-weight: 760; font-size: 15px; }
+    .radio { width: 16px; height: 16px; accent-color: var(--accent); }
+    .assumptions-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .derived { margin-top: 12px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .derived-item { border: 1px solid var(--line); background: #f8fafc; border-radius: 9px; padding: 9px 10px; }
+    .derived-item .name { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+    .derived-item .value { font-weight: 730; margin-top: 3px; }
+    details.panel { overflow: visible; }
+    details.panel > summary { list-style: none; cursor: pointer; padding: 17px 19px; font-weight: 730; border-bottom: 1px solid transparent; }
+    details.panel[open] > summary { border-bottom-color: var(--line); }
+    details.panel > summary::-webkit-details-marker { display: none; }
+    details.panel > summary::after { content: 'Expand'; float: right; color: var(--muted); font-size: 12px; font-weight: 500; }
+    details.panel[open] > summary::after { content: 'Collapse'; }
+    .custom-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+    .custom-table { min-width: 740px; }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+    .checkwrap { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .custom-summary { border: 1px solid var(--line); border-radius: 11px; background: #f8fafc; padding: 13px; }
+    .custom-summary .big { font-size: 28px; font-weight: 790; letter-spacing: -.035em; }
+    .custom-summary .row { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; }
+    .custom-list { display: grid; gap: 8px; margin-top: 12px; }
+    .custom-item { display: grid; grid-template-columns: 1.3fr .85fr .65fr .65fr 38px; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 9px; }
+    .remove { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #9c3131; }
+    .fineprint { color: var(--muted); font-size: 11px; margin: 12px 0 0; }
+    .footer { color: var(--muted); font-size: 11px; text-align: center; padding: 8px 0 4px; }
+    @media (max-width: 1100px) {
+      .assumptions-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .derived { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .custom-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .shell { padding: 15px; }
+      .topbar { flex-direction: column; }
+      .pills { justify-content: flex-start; }
+      .filter-row, .summary-strip, .assumptions-grid, .derived { grid-template-columns: 1fr; }
+      .custom-item { grid-template-columns: 1fr 1fr; }
+      .custom-item .remove { grid-column: 2; justify-self: end; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <h1>Multi-LLM Experiment Cost Table</h1>
+      <p class="subtitle">Estimated API costs for planned frontier-model replications and intervention experiments.</p>
+    </div>
+    <div class="pills">
+      <span class="pill"><span class="dot"></span>Sol: 72 rounds / $15.38 observed</span>
+      <span class="pill">Currency: USD</span>
+      <span class="pill">1,000 rounds × 3 runs = 3,000 rounds per model</span>
+    </div>
+  </header>
+
+  <div class="notice">
+    <strong>Compatibility note</strong><br>
+    Claude Sonnet 5 does not support non-default temperature, top_p, or top_k settings. Therefore, its intervention bundle excludes the three non-baseline temperature conditions (temperature = 0.5, 1.2, and 2.0) and uses 7,820 equivalent rounds instead of 9,620. The same restriction applies to Claude Fable 5.
+    <div class="small" style="margin-top:7px">Each baseline model is run for 1,000 rounds across three independent runs. Sol, Terra, and Luna use the full 9,620 intervention-equivalent rounds; Sonnet 5 and Fable 5 use 7,820 API-compatible intervention-equivalent rounds. Baseline cost is not duplicated.</div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Estimated Cost by Experimental Configuration</h2>
+        <p>Estimated costs are based on the observed Sol run and the pricing assumptions shown below.</p>
+      </div>
+      <div class="toolbar">
+        <button class="btn" id="copyPlanBtn">Copy selected plan</button>
+        <button class="btn primary" id="exportCsvBtn">Export CSV</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="summary-strip">
+        <div class="metric"><div class="label">Selected plan</div><div class="value" id="selectedPlanName">—</div><div class="sub" id="selectedPlanSub">Select a row below</div></div>
+        <div class="metric"><div class="label">Estimated cost</div><div class="value mono" id="selectedCenter">—</div><div class="sub">USD, before tax</div></div>
+        <div class="metric"><div class="label">Budget estimate</div><div class="value mono" id="selectedBudget">—</div><div class="sub" id="selectedBufferLabel">Includes 15% contingency</div></div>
+        <div class="metric"><div class="label">Total workload</div><div class="value mono" id="selectedRounds">—</div><div class="sub">Model rounds / equivalent rounds</div></div>
+      </div>
+
+      <div class="filter-row">
+        <div class="field"><label>Baseline configuration</label><select id="baselineFilter"></select></div>
+        <div class="field"><label>Intervention configuration</label><select id="interventionFilter"></select></div>
+        <div class="field"><label>Sort by</label><select id="sortMode"><option value="matrix">Configuration order</option><option value="asc">Total cost: low to high</option><option value="desc">Total cost: high to low</option></select></div>
+        <button class="btn" id="resetFiltersBtn">Reset filters</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:34px"></th>
+              <th>Plan</th>
+              <th>Baseline (1,000 rounds × 3)</th>
+              <th>All applicable interventions</th>
+              <th class="right">Baseline cost</th>
+              <th class="right">Intervention cost</th>
+              <th class="right">Estimated cost</th>
+              <th class="right">Budget estimate</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="planRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <details class="panel">
+    <summary>Assumptions and per-round estimates</summary>
+    <div class="panel-body">
+      <div class="assumptions-grid">
+        <div class="field"><label>Observed Sol cost (USD)</label><input id="sampleCost" class="num" type="number" step="0.01" min="0"></div>
+        <div class="field"><label>Observed Sol rounds</label><input id="sampleRounds" class="num" type="number" step="1" min="1"></div>
+        <div class="field"><label>Fixed overhead per round</label><input id="fixedOverhead" class="num" type="number" step="0.0001" min="0"></div>
+        <div class="field"><label>Sol input-cost share: <span id="inputShareLabel"></span></label><input id="inputShare" type="range" min="0" max="100" step="1" style="width:100%"></div>
+        <div class="field"><label>OpenAI intervention-equivalent rounds</label><input id="interventionEqOpenAI" class="num" type="number" step="100" min="0"></div>
+        <div class="field"><label>Claude API-compatible intervention rounds</label><input id="interventionEqClaude" class="num" type="number" step="100" min="0"></div>
+        <div class="field"><label>Contingency: <span id="contingencyLabel"></span></label><input id="contingency" type="range" min="0" max="50" step="1" style="width:100%"></div>
+      </div>
+      <div class="assumptions-grid" style="margin-top:10px">
+        <div class="field"><label>Baseline rounds per run</label><input id="baselineRounds" class="num" type="number" step="50" min="0"></div>
+        <div class="field"><label>Independent runs</label><input id="baselineReplicates" class="num" type="number" step="1" min="1"></div>
+        <div class="field"><label>Sonnet 5 pricing tier</label><select id="sonnetTier"><option value="promo">Promotional: $2 / $10</option><option value="standard">Standard: $3 / $15</option></select></div>
+      </div>
+      <div class="derived" id="derivedCosts"></div>
+      <p class="fineprint">Sol is calibrated from the observed total bill. Other models are estimated from relative input/output prices plus fixed judge and embedding overhead.</p>
+      <p class="fineprint">Pricing basis: OpenAI Direct API, Standard service tier, short context. Per-MTok input / cached input / cache write / output rates are Sol $5.00 / $0.50 / $6.25 / $30.00, Terra $2.00 / $0.20 / $2.50 / $12.00, and Luna $0.20 / $0.02 / $0.25 / $1.20.</p>
+    </div>
+  </details>
+
+  <details class="panel">
+    <summary>Custom configurations and additional workloads</summary>
+    <div class="panel-body">
+      <div class="custom-layout">
+        <div>
+          <div class="table-wrap">
+            <table class="custom-table">
+              <thead><tr><th>Model</th><th>Estimated cost per round</th><th>Include baseline (1,000 rounds × 3)</th><th>Include intervention bundle</th><th class="right">Subtotal</th></tr></thead>
+              <tbody id="customModelRows"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px">
+            <div><strong>Additional workloads</strong><div class="small">Examples: N=1, buffer-only, ACS, HC-AD, or additional short runs.</div></div>
+            <button class="btn" id="addWorkloadBtn">Add workload</button>
+          </div>
+          <div class="custom-list" id="customList"></div>
+        </div>
+        <div class="custom-summary">
+          <div class="small">Custom estimated cost</div>
+          <div class="big mono" id="customCenter">$0</div>
+          <div class="row"><span>With contingency</span><strong class="mono" id="customBudget">$0</strong></div>
+          <div class="row"><span>Total equivalent rounds</span><strong class="mono" id="customRounds">0</strong></div>
+          <div class="row"><span>Selected models</span><strong class="mono" id="customModels">0</strong></div>
+          <div class="toolbar" style="margin-top:13px">
+            <button class="btn" id="clearCustomBtn">Clear</button>
+            <button class="btn primary" id="copyCustomBtn">Copy summary</button>
+          </div>
+        </div>
+      </div>
+      <p class="fineprint">Fable 5 is available in the custom calculator.</p>
+    </div>
+  </details>
+
+  <div class="footer">Estimated costs are shown in USD before tax and payment-provider fees.</div>
+</div>
+
+<script>
+(() => {
+  const DEFAULTS = {
+    sampleCost: 15.38,
+    sampleRounds: 72,
+    fixedOverhead: 0.002,
+    inputShare: 85,
+    baselineRounds: 1000,
+    baselineReplicates: 3,
+    interventionEqOpenAI: 9620,
+    interventionEqClaude: 7820,
+    contingency: 15,
+    sonnetTier: 'promo',
+    selectedPlan: 'P07',
+    baselineFilter: 'all',
+    interventionFilter: 'all',
+    sortMode: 'matrix',
+    customSelection: {
+      sol: { baseline: false, interventions: false },
+      terra: { baseline: false, interventions: false },
+      luna: { baseline: false, interventions: false },
+      sonnet: { baseline: false, interventions: false },
+      fable: { baseline: false, interventions: false }
+    },
+    custom: []
+  };
+
+  const MODELS = {
+    sol: { name: 'GPT-5.6 Sol', short: 'Sol', provider: 'OpenAI', input: 5, output: 30, colorClass: 'blue' },
+    terra: { name: 'GPT-5.6 Terra', short: 'Terra', provider: 'OpenAI', input: 2, output: 12, colorClass: 'blue' },
+    luna: { name: 'GPT-5.6 Luna', short: 'Luna', provider: 'OpenAI', input: 0.2, output: 1.2, colorClass: 'blue' },
+    sonnet: { name: 'Claude Sonnet 5', short: 'Sonnet 5', provider: 'Anthropic', input: 2, output: 10, colorClass: 'brown' },
+    fable: { name: 'Claude Fable 5', short: 'Fable 5', provider: 'Anthropic', input: 10, output: 50, colorClass: 'brown' }
+  };
+  const MODEL_ORDER = ['sol', 'terra', 'luna', 'sonnet', 'fable'];
+
+  const BASELINES = [
+    { id: 'luna_sonnet', label: 'Luna + Sonnet 5', models: ['luna', 'sonnet'] },
+    { id: 'terra_sonnet', label: 'Terra + Sonnet 5', models: ['terra', 'sonnet'] },
+    { id: 'sol_sonnet', label: 'Sol + Sonnet 5', models: ['sol', 'sonnet'] }
+  ];
+  const BASELINE_FILTER_OPTIONS = [
+    ...BASELINES,
+    { id: 'luna_only', label: 'Luna only', models: ['luna'] },
+    { id: 'terra_only', label: 'Terra only', models: ['terra'] }
+  ];
+  const INTERVENTIONS = [
+    { id: 'none', label: 'No interventions', models: [] },
+    { id: 'luna', label: 'Luna only', models: ['luna'] },
+    { id: 'terra', label: 'Terra only', models: ['terra'] },
+    { id: 'luna_sonnet', label: 'Luna + Sonnet 5 — API-compatible interventions', models: ['luna', 'sonnet'] },
+    { id: 'terra_sonnet', label: 'Terra + Sonnet 5 — API-compatible interventions', models: ['terra', 'sonnet'] }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const deepCopy = x => JSON.parse(JSON.stringify(x));
+  const fmt = (n, digits = 0) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const money = (n, digits = 0) => '$' + fmt(n, digits);
+  const esc = value => String(value).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]));
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('llm-budget-table-demo-v3'));
+      return saved ? {
+        ...deepCopy(DEFAULTS),
+        ...saved,
+        customSelection: { ...deepCopy(DEFAULTS.customSelection), ...(saved.customSelection || {}) }
+      } : deepCopy(DEFAULTS);
+    } catch { return deepCopy(DEFAULTS); }
+  }
+  let state = loadState();
+  function saveState() { localStorage.setItem('llm-budget-table-demo-v3', JSON.stringify(state)); }
+
+  function modelPrices() {
+    const p = deepCopy(MODELS);
+    if (state.sonnetTier === 'standard') { p.sonnet.input = 3; p.sonnet.output = 15; }
+    return p;
+  }
+  function solRound() { return Number(state.sampleCost) / Math.max(1, Number(state.sampleRounds)); }
+  function modelRoundCost(id) {
+    if (id === 'sol') return solRound();
+    const p = modelPrices();
+    const share = Number(state.inputShare) / 100;
+    const ratio = share * (p[id].input / p.sol.input) + (1 - share) * (p[id].output / p.sol.output);
+    const main = Math.max(0, solRound() - Number(state.fixedOverhead));
+    return Number(state.fixedOverhead) + main * ratio;
+  }
+  function baselinePerModelRounds() { return Number(state.baselineRounds) * Number(state.baselineReplicates); }
+  function interventionRoundsForModel(id) {
+    return Number(id === 'sonnet' || id === 'fable' ? state.interventionEqClaude : state.interventionEqOpenAI);
+  }
+  function hasClaudeIntervention(models) { return models.some(id => id === 'sonnet' || id === 'fable'); }
+  function interventionRoundSummary(models) {
+    return models.map(id => `${MODELS[id].short}: ${fmt(interventionRoundsForModel(id))} eq.`).join(' · ');
+  }
+
+  function createPlans() {
+    const plans = [];
+    let index = 1;
+    function addPlan(base, intervention, forcedTag = '') {
+      const id = 'P' + String(index).padStart(2, '0');
+      const baselineRounds = baselinePerModelRounds() * base.models.length;
+      const interventionRounds = intervention.models.reduce((sum, m) => sum + interventionRoundsForModel(m), 0);
+      const baselineCost = base.models.reduce((sum, m) => sum + baselinePerModelRounds() * modelRoundCost(m), 0);
+      const interventionCost = intervention.models.reduce((sum, m) => sum + interventionRoundsForModel(m) * modelRoundCost(m), 0);
+      let tag = forcedTag;
+      if (!tag && base.id === 'terra_sonnet' && intervention.id === 'luna') tag = 'recommended';
+      else if (!tag && base.id === 'sol_sonnet' && intervention.id === 'none') tag = 'strongest';
+      else if (!tag && ((base.id === 'luna_sonnet' && intervention.id === 'luna_sonnet') || (base.id === 'terra_sonnet' && intervention.id === 'terra_sonnet'))) tag = 'compatible';
+      plans.push({ id, index, base, intervention, baselineCost, interventionCost, total: baselineCost + interventionCost, rounds: baselineRounds + interventionRounds, tag });
+      index += 1;
+    }
+    BASELINES.forEach(base => INTERVENTIONS.forEach(intervention => addPlan(base, intervention)));
+    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'luna_only'), INTERVENTIONS.find(x => x.id === 'luna'), 'full');
+    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'terra_only'), INTERVENTIONS.find(x => x.id === 'terra'), 'full');
+    return plans;
+  }
+
+  function badges(models) {
+    if (!models.length) return '<span class="small">—</span>';
+    return models.map(id => `<span class="badge ${MODELS[id].colorClass}">${MODELS[id].short}</span>`).join('');
+  }
+  function tagHtml(tag) {
+    if (tag === 'recommended') return '<span class="tag recommended">Recommended balance</span>';
+    if (tag === 'strongest') return '<span class="tag strongest">Highest-capability baseline</span>';
+    if (tag === 'compatible') return '<span class="tag full">API-compatible interventions</span><div class="small">Temperature interventions excluded</div>';
+    if (tag === 'full') return '<span class="tag full">Full intervention set</span>';
+    return '<span class="small">—</span>';
+  }
+
+  function renderFilters() {
+    $('baselineFilter').innerHTML = '<option value="all">All baselines</option>' + BASELINE_FILTER_OPTIONS.map(x => `<option value="${x.id}">${x.label}</option>`).join('');
+    $('interventionFilter').innerHTML = '<option value="all">All intervention options</option>' + INTERVENTIONS.map(x => `<option value="${x.id}">${x.label}</option>`).join('');
+    $('baselineFilter').value = state.baselineFilter;
+    $('interventionFilter').value = state.interventionFilter;
+    $('sortMode').value = state.sortMode;
+  }
+
+  function filteredPlans() {
+    let plans = createPlans().filter(p =>
+      (state.baselineFilter === 'all' || p.base.id === state.baselineFilter) &&
+      (state.interventionFilter === 'all' || p.intervention.id === state.interventionFilter)
+    );
+    if (state.sortMode === 'asc') plans.sort((a,b) => a.total - b.total);
+    if (state.sortMode === 'desc') plans.sort((a,b) => b.total - a.total);
+    return plans;
+  }
+
+  function renderPlanTable() {
+    const tbody = $('planRows');
+    const plans = filteredPlans();
+    tbody.innerHTML = plans.map(p => `
+      <tr data-plan="${p.id}" class="${state.selectedPlan === p.id ? 'selected' : ''}">
+        <td><input class="radio" type="radio" name="plan" value="${p.id}" ${state.selectedPlan === p.id ? 'checked' : ''}></td>
+        <td><div class="plan-id">${p.id}</div><div class="plan-title">${p.base.label}${p.intervention.id === 'none' ? '' : ' + intervention'}</div></td>
+        <td>${badges(p.base.models)}<div class="small">Per model: ${fmt(baselinePerModelRounds())} rounds</div></td>
+        <td>${badges(p.intervention.models)}${hasClaudeIntervention(p.intervention.models) ? '<div><span class="tag full">API-compatible interventions</span></div><div class="small">Temperature interventions excluded</div>' : ''}<div class="small">${p.intervention.models.length ? interventionRoundSummary(p.intervention.models) : 'Baseline only'}</div></td>
+        <td class="right mono">${money(p.baselineCost)}</td>
+        <td class="right mono">${p.interventionCost ? money(p.interventionCost) : '—'}</td>
+        <td class="right mono cost">${money(p.total)}</td>
+        <td class="right mono"><strong>${money(p.total * (1 + Number(state.contingency)/100))}</strong><div class="small">+${state.contingency}%</div></td>
+        <td>${tagHtml(p.tag)}</td>
+      </tr>`).join('');
+    if (!plans.length) tbody.innerHTML = '<tr><td colspan="9" class="small">No configurations match the current filters.</td></tr>';
+    tbody.querySelectorAll('tr[data-plan]').forEach(row => {
+      row.addEventListener('click', () => {
+        state.selectedPlan = row.dataset.plan;
+        renderPlanTable(); renderSelectedSummary(); saveState();
+      });
+    });
+  }
+
+  function renderSelectedSummary() {
+    const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
+    if (!p) return;
+    $('selectedPlanName').textContent = p.id + ' · ' + p.base.label;
+    $('selectedPlanSub').textContent = p.intervention.id === 'none' ? 'Baseline only: 1,000 rounds × 3' : `Interventions: ${p.intervention.label}`;
+    $('selectedCenter').textContent = money(p.total);
+    $('selectedBudget').textContent = money(p.total * (1 + Number(state.contingency)/100));
+    $('selectedBufferLabel').textContent = `Includes ${state.contingency}% contingency`;
+    $('selectedRounds').textContent = fmt(p.rounds);
+  }
+
+  function bindAssumptions() {
+    ['sampleCost','sampleRounds','fixedOverhead','baselineRounds','baselineReplicates','interventionEqOpenAI','interventionEqClaude'].forEach(id => {
+      $(id).value = state[id];
+      $(id).oninput = e => { state[id] = Number(e.target.value); renderAll(false); saveState(); };
+    });
+    $('inputShare').value = state.inputShare;
+    $('inputShare').oninput = e => { state.inputShare = Number(e.target.value); renderAll(false); saveState(); };
+    $('contingency').value = state.contingency;
+    $('contingency').oninput = e => { state.contingency = Number(e.target.value); renderAll(false); saveState(); };
+    $('sonnetTier').value = state.sonnetTier;
+    $('sonnetTier').onchange = e => { state.sonnetTier = e.target.value; renderAll(false); saveState(); };
+  }
+  function renderAssumptions() {
+    $('inputShareLabel').textContent = state.inputShare + '%';
+    $('contingencyLabel').textContent = state.contingency + '%';
+    $('derivedCosts').innerHTML = MODEL_ORDER.map(id => `
+      <div class="derived-item"><div class="name">${MODELS[id].short} / round</div><div class="value mono">${money(modelRoundCost(id), 4)}</div><div class="small">${id === 'sol' ? 'Observed calibration' : 'Price-ratio estimate'}</div></div>`).join('');
+  }
+
+  function customCalc() {
+    let total = 0, rounds = 0;
+    const modelIds = new Set();
+    MODEL_ORDER.forEach(id => {
+      const s = state.customSelection[id] || {};
+      if (s.baseline) { total += baselinePerModelRounds() * modelRoundCost(id); rounds += baselinePerModelRounds(); modelIds.add(id); }
+      if (s.interventions) { total += interventionRoundsForModel(id) * modelRoundCost(id); rounds += interventionRoundsForModel(id); modelIds.add(id); }
+    });
+    state.custom.forEach(item => {
+      const eq = Number(item.rounds || 0) * Number(item.reps || 1) * Number(item.multiplier || 1);
+      total += eq * modelRoundCost(item.model);
+      rounds += eq;
+      if (eq > 0) modelIds.add(item.model);
+    });
+    return { total, rounds, modelCount: modelIds.size };
+  }
+  function renderCustomRows() {
+    $('customModelRows').innerHTML = MODEL_ORDER.map(id => {
+      const s = state.customSelection[id];
+      const subtotal = (s.baseline ? baselinePerModelRounds() : 0) * modelRoundCost(id) + (s.interventions ? interventionRoundsForModel(id) : 0) * modelRoundCost(id);
+      return `<tr>
+        <td><strong>${MODELS[id].name}</strong><div class="small">${MODELS[id].provider}</div></td>
+        <td class="mono">${money(modelRoundCost(id), 4)}</td>
+        <td><label class="checkwrap"><input type="checkbox" data-model="${id}" data-kind="baseline" ${s.baseline ? 'checked' : ''}> ${fmt(baselinePerModelRounds())} rounds</label></td>
+        <td><label class="checkwrap"><input type="checkbox" data-model="${id}" data-kind="interventions" ${s.interventions ? 'checked' : ''}> ${fmt(interventionRoundsForModel(id))} eq.${id === 'sonnet' || id === 'fable' ? ' · API-compatible interventions' : ''}</label>${id === 'sonnet' || id === 'fable' ? '<div class="small">Temperature interventions excluded</div>' : ''}</td>
+        <td class="right mono"><strong>${subtotal ? money(subtotal) : '—'}</strong></td>
+      </tr>`;
+    }).join('');
+    $('customModelRows').querySelectorAll('input[type=checkbox]').forEach(box => box.onchange = e => {
+      const { model, kind } = e.target.dataset;
+      state.customSelection[model][kind] = e.target.checked;
+      renderCustomRows(); renderCustomSummary(); saveState();
+    });
+  }
+  function renderCustomWorkloads() {
+    const list = $('customList');
+    list.innerHTML = state.custom.map((item, idx) => `
+      <div class="custom-item" data-idx="${idx}">
+        <input class="text-input" data-field="name" value="${esc(item.name || '')}" placeholder="Workload name">
+        <select data-field="model">${MODEL_ORDER.map(id => `<option value="${id}" ${item.model === id ? 'selected' : ''}>${MODELS[id].short}</option>`).join('')}</select>
+        <input class="num" data-field="rounds" type="number" min="0" step="10" value="${Number(item.rounds || 0)}" title="Nominal rounds">
+        <input class="num" data-field="multiplier" type="number" min="0" step="0.05" value="${Number(item.multiplier || 1)}" title="Cost multiplier">
+        <button class="remove" title="Delete">×</button>
+      </div>`).join('');
+    if (!state.custom.length) list.innerHTML = '<div class="small" style="margin-top:10px">No additional workloads.</div>';
+    list.querySelectorAll('.custom-item').forEach(div => {
+      const idx = Number(div.dataset.idx);
+      div.querySelectorAll('input,select').forEach(el => el.oninput = e => {
+        const field = e.target.dataset.field;
+        state.custom[idx][field] = ['rounds','multiplier'].includes(field) ? Number(e.target.value) : e.target.value;
+        renderCustomSummary(); saveState();
+      });
+      div.querySelector('.remove').onclick = () => { state.custom.splice(idx,1); renderCustomWorkloads(); renderCustomSummary(); saveState(); };
+    });
+  }
+  function renderCustomSummary() {
+    const c = customCalc();
+    $('customCenter').textContent = money(c.total);
+    $('customBudget').textContent = money(c.total * (1 + Number(state.contingency)/100));
+    $('customRounds').textContent = fmt(c.rounds);
+    $('customModels').textContent = c.modelCount;
+  }
+
+  function csvDownload(filename, rows) {
+    const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+  }
+
+  function renderAll(rebind = true) {
+    if (rebind) bindAssumptions();
+    renderFilters(); renderAssumptions(); renderPlanTable(); renderSelectedSummary();
+    renderCustomRows(); renderCustomWorkloads(); renderCustomSummary();
+  }
+
+  $('baselineFilter').onchange = e => { state.baselineFilter = e.target.value; renderPlanTable(); saveState(); };
+  $('interventionFilter').onchange = e => { state.interventionFilter = e.target.value; renderPlanTable(); saveState(); };
+  $('sortMode').onchange = e => { state.sortMode = e.target.value; renderPlanTable(); saveState(); };
+  $('resetFiltersBtn').onclick = () => { state.baselineFilter = 'all'; state.interventionFilter = 'all'; state.sortMode = 'matrix'; renderFilters(); renderPlanTable(); saveState(); };
+  $('exportCsvBtn').onclick = () => {
+    const rows = [['Plan ID','Baseline','Intervention','Baseline cost USD','Intervention cost USD','Estimated cost USD',`Budget with ${state.contingency}% contingency USD`,'Total model/equivalent rounds']];
+    createPlans().forEach(p => rows.push([p.id,p.base.label,p.intervention.label,p.baselineCost.toFixed(2),p.interventionCost.toFixed(2),p.total.toFixed(2),(p.total*(1+Number(state.contingency)/100)).toFixed(2),p.rounds.toFixed(0)]));
+    csvDownload('llm_experiment_cost_matrix.csv', rows);
+  };
+  $('copyPlanBtn').onclick = async () => {
+    const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
+    const text = [
+      `${p.id}: ${p.base.label}`,
+      `Baseline: ${p.base.models.map(x => MODELS[x].short).join(' + ')}, each ${fmt(baselinePerModelRounds())} rounds`,
+      `Intervention: ${p.intervention.models.length ? p.intervention.models.map(x => MODELS[x].short).join(' + ') + ' — ' + interventionRoundSummary(p.intervention.models) + (hasClaudeIntervention(p.intervention.models) ? ' — API-compatible interventions; temperature interventions excluded' : '') : 'none'}`,
+      `Center estimate: ${money(p.total,2)} USD`,
+      `Budget with ${state.contingency}% contingency: ${money(p.total*(1+Number(state.contingency)/100),2)} USD`
+    ].join('\n');
+    try { await navigator.clipboard.writeText(text); $('copyPlanBtn').textContent = 'Copied'; setTimeout(() => $('copyPlanBtn').textContent = 'Copy selected plan', 1200); }
+    catch { alert(text); }
+  };
+  $('addWorkloadBtn').onclick = () => { state.custom.push({name:'Reviewer add-on',model:'luna',rounds:600,reps:1,multiplier:1}); renderCustomWorkloads(); renderCustomSummary(); saveState(); };
+  $('clearCustomBtn').onclick = () => { MODEL_ORDER.forEach(id => state.customSelection[id] = {baseline:false,interventions:false}); state.custom = []; renderCustomRows(); renderCustomWorkloads(); renderCustomSummary(); saveState(); };
+  $('copyCustomBtn').onclick = async () => {
+    const c = customCalc();
+    const text = `Custom budget\nCenter estimate: ${money(c.total,2)} USD\nWith ${state.contingency}% contingency: ${money(c.total*(1+Number(state.contingency)/100),2)} USD\nEquivalent rounds: ${fmt(c.rounds)}`;
+    try { await navigator.clipboard.writeText(text); $('copyCustomBtn').textContent = 'Copied'; setTimeout(() => $('copyCustomBtn').textContent = 'Copy summary', 1200); }
+    catch { alert(text); }
+  };
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
