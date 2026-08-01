@@ -33,10 +33,8 @@
     .topbar { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 18px; }
     h1 { margin: 0; font-size: clamp(26px, 3vw, 38px); letter-spacing: -.035em; }
     .subtitle { max-width: 900px; margin: 7px 0 0; color: var(--muted); }
-    .pills { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .pill { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); padding: 7px 11px; font-size: 12px; white-space: nowrap; }
-    .dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--good); }
     .notice { margin-bottom: 18px; padding: 11px 14px; border-radius: 11px; border: 1px solid #ead5a8; background: #fff8e9; color: #6f4d13; font-size: 13px; }
+    .notice ul { margin: 5px 0 0 19px; padding: 0; }
     .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px; }
     .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 19px; border-bottom: 1px solid var(--line); }
     .panel-head h2 { margin: 0; font-size: 17px; }
@@ -50,13 +48,13 @@
     select:focus, .num:focus, .text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
     .filter-row { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr auto; gap: 10px; margin-bottom: 14px; align-items: end; }
     .field label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; }
-    .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .summary-strip { display: grid; grid-template-columns: .55fr 1.2fr 1.2fr .9fr .9fr; gap: 10px; margin-bottom: 16px; }
     .metric { background: #f8fafc; border: 1px solid var(--line); border-radius: 11px; padding: 12px; }
     .metric .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
     .metric .value { font-size: 21px; font-weight: 760; margin-top: 5px; letter-spacing: -.025em; }
     .metric .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; min-width: 1180px; border-collapse: collapse; }
+    table { width: 100%; min-width: 980px; border-collapse: collapse; }
     th { position: sticky; top: 0; z-index: 2; background: #fafbfd; text-align: left; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; padding: 10px 9px; border-bottom: 1px solid var(--line); }
     td { padding: 12px 9px; border-bottom: 1px solid var(--line-soft); font-size: 13px; vertical-align: middle; }
     tbody tr { transition: background 100ms ease; }
@@ -65,13 +63,10 @@
     tbody tr:last-child td { border-bottom: 0; }
     .right { text-align: right; }
     .mono { font-variant-numeric: tabular-nums; }
-    .plan-id { color: var(--muted); font-size: 11px; font-weight: 700; }
-    .plan-title { font-weight: 730; margin-top: 2px; }
+    .plan-id { font-size: 13px; font-weight: 760; }
     .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px; border: 1px solid var(--line); background: #fff; font-size: 11px; white-space: nowrap; margin: 2px 4px 2px 0; }
     .badge.blue { border-color: #bdccea; background: #f2f6fd; color: #284d89; }
     .badge.brown { border-color: #d8c5b3; background: #fbf6f1; color: #775438; }
-    .tag { display: inline-flex; border-radius: 999px; padding: 3px 7px; font-size: 10px; font-weight: 730; white-space: nowrap; }
-    .tag.full { color: #5e3e83; background: #f2ebfa; }
     .small { color: var(--muted); font-size: 11px; }
     .cost { font-weight: 760; font-size: 15px; }
     .radio { width: 16px; height: 16px; accent-color: var(--accent); }
@@ -106,7 +101,6 @@
     @media (max-width: 760px) {
       .shell { padding: 15px; }
       .topbar { flex-direction: column; }
-      .pills { justify-content: flex-start; }
       .filter-row, .summary-strip, .assumptions-grid, .derived { grid-template-columns: 1fr; }
       .custom-item { grid-template-columns: 1fr 1fr; }
       .custom-item .remove { grid-column: 2; justify-self: end; }
@@ -120,24 +114,21 @@
       <h1>Multi-LLM Experiment Cost Table</h1>
       <p class="subtitle">Estimated API costs for planned frontier-model replications and intervention experiments.</p>
     </div>
-    <div class="pills">
-      <span class="pill"><span class="dot"></span>Sol: 72 rounds / $15.38 observed</span>
-      <span class="pill">Currency: USD</span>
-      <span class="pill">1,000 rounds × 3 runs = 3,000 rounds per model</span>
-    </div>
   </header>
 
   <div class="notice">
-    <strong>Compatibility note</strong><br>
-    Claude Sonnet 5 does not support non-default temperature, top_p, or top_k settings. Therefore, its intervention bundle excludes the three non-baseline temperature conditions (temperature = 0.5, 1.2, and 2.0) and uses 7,820 equivalent rounds instead of 9,620. The same restriction applies to Claude Fable 5.
-    <div class="small" style="margin-top:7px">Each baseline model is run for 1,000 rounds across three independent runs. Sol, Terra, and Luna use the full 9,620 intervention-equivalent rounds; Sonnet 5 and Fable 5 use 7,820 API-compatible intervention-equivalent rounds. Baseline cost is not duplicated.</div>
+    <strong>Assumptions</strong>
+    <ul>
+      <li>Baseline: 1,000 rounds × 3 runs per model.</li>
+      <li>Sonnet 5 does not support temperature interventions.</li>
+      <li>Fable 5 is available in the custom calculator only.</li>
+    </ul>
   </div>
 
   <section class="panel">
     <div class="panel-head">
       <div>
         <h2>Estimated Cost by Experimental Configuration</h2>
-        <p>Estimated costs are based on the observed Sol run and the pricing assumptions shown below.</p>
       </div>
       <div class="toolbar">
         <button class="btn" id="copyPlanBtn">Copy selected plan</button>
@@ -146,10 +137,11 @@
     </div>
     <div class="panel-body">
       <div class="summary-strip">
-        <div class="metric"><div class="label">Selected plan</div><div class="value" id="selectedPlanName">—</div><div class="sub" id="selectedPlanSub">Select a row below</div></div>
+        <div class="metric"><div class="label">Plan</div><div class="value" id="selectedPlanId">—</div></div>
+        <div class="metric"><div class="label">Baseline</div><div class="value" id="selectedBaseline">—</div></div>
+        <div class="metric"><div class="label">Intervention</div><div class="value" id="selectedIntervention">—</div></div>
         <div class="metric"><div class="label">Estimated cost</div><div class="value mono" id="selectedCenter">—</div><div class="sub">USD, before tax</div></div>
         <div class="metric"><div class="label">Budget estimate</div><div class="value mono" id="selectedBudget">—</div><div class="sub" id="selectedBufferLabel">Includes 15% contingency</div></div>
-        <div class="metric"><div class="label">Total workload</div><div class="value mono" id="selectedRounds">—</div><div class="sub">Model rounds / equivalent rounds</div></div>
       </div>
 
       <div class="filter-row">
@@ -163,20 +155,19 @@
         <table>
           <thead>
             <tr>
-              <th style="width:34px"></th>
               <th>Plan</th>
-              <th>Baseline (1,000 rounds × 3)</th>
-              <th>All applicable interventions</th>
+              <th>Baseline</th>
+              <th>Intervention</th>
               <th class="right">Baseline cost</th>
               <th class="right">Intervention cost</th>
               <th class="right">Estimated cost</th>
               <th class="right">Budget estimate</th>
-              <th>Notes</th>
             </tr>
           </thead>
           <tbody id="planRows"></tbody>
         </table>
       </div>
+      <p class="fineprint">* Sonnet 5 excludes temperature interventions.</p>
     </div>
   </section>
 
@@ -189,7 +180,7 @@
         <div class="field"><label>Fixed overhead per round</label><input id="fixedOverhead" class="num" type="number" step="0.0001" min="0"></div>
         <div class="field"><label>Sol input-cost share: <span id="inputShareLabel"></span></label><input id="inputShare" type="range" min="0" max="100" step="1" style="width:100%"></div>
         <div class="field"><label>OpenAI intervention-equivalent rounds</label><input id="interventionEqOpenAI" class="num" type="number" step="100" min="0"></div>
-        <div class="field"><label>Claude API-compatible intervention rounds</label><input id="interventionEqClaude" class="num" type="number" step="100" min="0"></div>
+        <div class="field"><label>Sonnet/Fable intervention-equivalent rounds</label><input id="interventionEqClaude" class="num" type="number" step="100" min="0"></div>
         <div class="field"><label>Contingency: <span id="contingencyLabel"></span></label><input id="contingency" type="range" min="0" max="50" step="1" style="width:100%"></div>
       </div>
       <div class="assumptions-grid" style="margin-top:10px">
@@ -232,7 +223,6 @@
           </div>
         </div>
       </div>
-      <p class="fineprint">Fable 5 is available in the custom calculator.</p>
     </div>
   </details>
 
@@ -286,11 +276,11 @@
     { id: 'terra_only', label: 'Terra only', models: ['terra'] }
   ];
   const INTERVENTIONS = [
-    { id: 'none', label: 'No interventions', models: [] },
-    { id: 'luna', label: 'Luna only', models: ['luna'] },
-    { id: 'terra', label: 'Terra only', models: ['terra'] },
-    { id: 'luna_sonnet', label: 'Luna + Sonnet 5 — API-compatible interventions', models: ['luna', 'sonnet'] },
-    { id: 'terra_sonnet', label: 'Terra + Sonnet 5 — API-compatible interventions', models: ['terra', 'sonnet'] }
+    { id: 'none', label: 'None', models: [] },
+    { id: 'luna', label: 'Luna', models: ['luna'] },
+    { id: 'terra', label: 'Terra', models: ['terra'] },
+    { id: 'luna_sonnet', label: 'Luna + Sonnet 5*', models: ['luna', 'sonnet'] },
+    { id: 'terra_sonnet', label: 'Terra + Sonnet 5*', models: ['terra', 'sonnet'] }
   ];
 
   const $ = id => document.getElementById(id);
@@ -330,55 +320,32 @@
   function interventionRoundsForModel(id) {
     return Number(id === 'sonnet' || id === 'fable' ? state.interventionEqClaude : state.interventionEqOpenAI);
   }
-  function hasClaudeIntervention(models) { return models.some(id => id === 'sonnet' || id === 'fable'); }
-  function interventionRoundSummary(models) {
-    return models.map(id => `${MODELS[id].short}: ${fmt(interventionRoundsForModel(id))} eq.`).join(' · ');
-  }
-  function interventionPlanLabel(intervention) {
-    if (intervention.id === 'luna') return 'Luna interventions';
-    if (intervention.id === 'terra') return 'Terra interventions';
-    if (intervention.id === 'luna_sonnet') return 'Luna + Sonnet 5 API-compatible interventions';
-    if (intervention.id === 'terra_sonnet') return 'Terra + Sonnet 5 API-compatible interventions';
-    return 'No interventions';
-  }
-  function planTitle(plan) {
-    if (plan.intervention.id === 'none') return plan.base.label;
-    const baselineLabel = plan.base.models.map(id => MODELS[id].short).join(' + ');
-    return `${baselineLabel} baseline; ${interventionPlanLabel(plan.intervention)}`;
+  function configurationLabel(models, markSonnet = false) {
+    if (!models.length) return 'None';
+    return models.map(id => `${MODELS[id].short}${markSonnet && id === 'sonnet' ? '*' : ''}`).join(' + ');
   }
 
   function createPlans() {
     const plans = [];
     let index = 1;
-    function addPlan(base, intervention, forcedTag = '') {
+    function addPlan(base, intervention) {
       const id = 'P' + String(index).padStart(2, '0');
       const baselineRounds = baselinePerModelRounds() * base.models.length;
       const interventionRounds = intervention.models.reduce((sum, m) => sum + interventionRoundsForModel(m), 0);
       const baselineCost = base.models.reduce((sum, m) => sum + baselinePerModelRounds() * modelRoundCost(m), 0);
       const interventionCost = intervention.models.reduce((sum, m) => sum + interventionRoundsForModel(m) * modelRoundCost(m), 0);
-      let tag = forcedTag;
-      plans.push({ id, index, base, intervention, baselineCost, interventionCost, total: baselineCost + interventionCost, rounds: baselineRounds + interventionRounds, tag });
+      plans.push({ id, index, base, intervention, baselineCost, interventionCost, total: baselineCost + interventionCost, rounds: baselineRounds + interventionRounds });
       index += 1;
     }
     BASELINES.forEach(base => INTERVENTIONS.forEach(intervention => addPlan(base, intervention)));
-    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'luna_only'), INTERVENTIONS.find(x => x.id === 'luna'), 'full');
-    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'terra_only'), INTERVENTIONS.find(x => x.id === 'terra'), 'full');
+    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'luna_only'), INTERVENTIONS.find(x => x.id === 'luna'));
+    addPlan(BASELINE_FILTER_OPTIONS.find(x => x.id === 'terra_only'), INTERVENTIONS.find(x => x.id === 'terra'));
     return plans;
   }
 
-  function badges(models) {
-    if (!models.length) return '<span class="small">—</span>';
-    return models.map(id => `<span class="badge ${MODELS[id].colorClass}">${MODELS[id].short}</span>`).join('');
-  }
-  function tagHtml(tag) {
-    if (tag === 'full') return '<span class="tag full">Full intervention set</span>';
-    return '<span class="small">—</span>';
-  }
-  function planNoteHtml(plan) {
-    if (hasClaudeIntervention(plan.intervention.models)) {
-      return '<span class="tag full">Sonnet API-compatible interventions;</span> <span class="small">temperature interventions excluded</span>';
-    }
-    return tagHtml(plan.tag);
+  function badges(models, markSonnet = false) {
+    if (!models.length) return '<span>None</span>';
+    return models.map(id => `<span class="badge ${MODELS[id].colorClass}">${MODELS[id].short}${markSonnet && id === 'sonnet' ? '*' : ''}</span>`).join('');
   }
 
   function renderFilters() {
@@ -404,17 +371,15 @@
     const plans = filteredPlans();
     tbody.innerHTML = plans.map(p => `
       <tr data-plan="${p.id}" class="${state.selectedPlan === p.id ? 'selected' : ''}">
-        <td><input class="radio" type="radio" name="plan" value="${p.id}" ${state.selectedPlan === p.id ? 'checked' : ''}></td>
-        <td><div class="plan-id">${p.id}</div><div class="plan-title">${planTitle(p)}</div></td>
-        <td>${badges(p.base.models)}<div class="small">Per model: ${fmt(baselinePerModelRounds())} rounds</div></td>
-        <td>${badges(p.intervention.models)}${hasClaudeIntervention(p.intervention.models) ? '<div><span class="tag full">API-compatible interventions</span></div><div class="small">Temperature interventions excluded</div>' : ''}<div class="small">${p.intervention.models.length ? interventionRoundSummary(p.intervention.models) : 'Baseline only'}</div></td>
+        <td><label class="checkwrap"><input class="radio" type="radio" name="plan" value="${p.id}" ${state.selectedPlan === p.id ? 'checked' : ''}><span class="plan-id">${p.id}</span></label></td>
+        <td>${badges(p.base.models)}</td>
+        <td>${badges(p.intervention.models, true)}</td>
         <td class="right mono">${money(p.baselineCost)}</td>
         <td class="right mono">${p.interventionCost ? money(p.interventionCost) : '—'}</td>
         <td class="right mono cost">${money(p.total)}</td>
         <td class="right mono"><strong>${money(p.total * (1 + Number(state.contingency)/100))}</strong><div class="small">+${state.contingency}%</div></td>
-        <td>${planNoteHtml(p)}</td>
       </tr>`).join('');
-    if (!plans.length) tbody.innerHTML = '<tr><td colspan="9" class="small">No configurations match the current filters.</td></tr>';
+    if (!plans.length) tbody.innerHTML = '<tr><td colspan="7" class="small">No configurations match the current filters.</td></tr>';
     tbody.querySelectorAll('tr[data-plan]').forEach(row => {
       row.addEventListener('click', () => {
         state.selectedPlan = row.dataset.plan;
@@ -426,12 +391,12 @@
   function renderSelectedSummary() {
     const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
     if (!p) return;
-    $('selectedPlanName').textContent = p.id + ' · ' + planTitle(p);
-    $('selectedPlanSub').textContent = p.intervention.id === 'none' ? 'Baseline only: 1,000 rounds × 3' : `Interventions: ${p.intervention.label}`;
+    $('selectedPlanId').textContent = p.id;
+    $('selectedBaseline').textContent = configurationLabel(p.base.models);
+    $('selectedIntervention').textContent = configurationLabel(p.intervention.models, true);
     $('selectedCenter').textContent = money(p.total);
     $('selectedBudget').textContent = money(p.total * (1 + Number(state.contingency)/100));
     $('selectedBufferLabel').textContent = `Includes ${state.contingency}% contingency`;
-    $('selectedRounds').textContent = fmt(p.rounds);
   }
 
   function bindAssumptions() {
@@ -477,7 +442,7 @@
         <td><strong>${MODELS[id].name}</strong><div class="small">${MODELS[id].provider}</div></td>
         <td class="mono">${money(modelRoundCost(id), 4)}</td>
         <td><label class="checkwrap"><input type="checkbox" data-model="${id}" data-kind="baseline" ${s.baseline ? 'checked' : ''}> ${fmt(baselinePerModelRounds())} rounds</label></td>
-        <td><label class="checkwrap"><input type="checkbox" data-model="${id}" data-kind="interventions" ${s.interventions ? 'checked' : ''}> ${fmt(interventionRoundsForModel(id))} eq.${id === 'sonnet' || id === 'fable' ? ' · API-compatible interventions' : ''}</label>${id === 'sonnet' || id === 'fable' ? '<div class="small">Temperature interventions excluded</div>' : ''}</td>
+        <td><label class="checkwrap"><input type="checkbox" data-model="${id}" data-kind="interventions" ${s.interventions ? 'checked' : ''}> ${fmt(interventionRoundsForModel(id))} eq.</label></td>
         <td class="right mono"><strong>${subtotal ? money(subtotal) : '—'}</strong></td>
       </tr>`;
     }).join('');
@@ -557,18 +522,19 @@
   $('sortMode').onchange = e => { state.sortMode = e.target.value; renderPlanTable(); saveState(); };
   $('resetFiltersBtn').onclick = () => { state.baselineFilter = 'all'; state.interventionFilter = 'all'; state.sortMode = 'matrix'; renderFilters(); renderPlanTable(); saveState(); };
   $('exportCsvBtn').onclick = () => {
-    const rows = [['Plan ID','Plan label','Baseline','Intervention','Baseline cost USD','Intervention cost USD','Estimated cost USD',`Budget with ${state.contingency}% contingency USD`,'Total model/equivalent rounds']];
-    createPlans().forEach(p => rows.push([p.id,planTitle(p),p.base.label,p.intervention.label,p.baselineCost.toFixed(2),p.interventionCost.toFixed(2),p.total.toFixed(2),(p.total*(1+Number(state.contingency)/100)).toFixed(2),p.rounds.toFixed(0)]));
+    const rows = [['Plan','Baseline','Intervention','Baseline Cost USD','Intervention Cost USD','Estimated Cost USD','Budget Estimate USD']];
+    createPlans().forEach(p => rows.push([p.id,configurationLabel(p.base.models),configurationLabel(p.intervention.models, true),p.baselineCost.toFixed(2),p.interventionCost.toFixed(2),p.total.toFixed(2),(p.total*(1+Number(state.contingency)/100)).toFixed(2)]));
     csvDownload('llm_experiment_cost_matrix.csv', rows);
   };
   $('copyPlanBtn').onclick = async () => {
     const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
     const text = [
-      `${p.id}: ${planTitle(p)}`,
-      `Baseline: ${p.base.models.map(x => MODELS[x].short).join(' + ')}, each ${fmt(baselinePerModelRounds())} rounds`,
-      `Intervention: ${p.intervention.models.length ? p.intervention.models.map(x => MODELS[x].short).join(' + ') + ' — ' + interventionRoundSummary(p.intervention.models) + (hasClaudeIntervention(p.intervention.models) ? ' — API-compatible interventions; temperature interventions excluded' : '') : 'none'}`,
-      `Center estimate: ${money(p.total,2)} USD`,
-      `Budget with ${state.contingency}% contingency: ${money(p.total*(1+Number(state.contingency)/100),2)} USD`
+      `Plan: ${p.id}`,
+      `Baseline: ${configurationLabel(p.base.models)}`,
+      `Intervention: ${configurationLabel(p.intervention.models, true)}`,
+      `Estimated Cost: ${money(p.total,2)} USD`,
+      `Budget Estimate: ${money(p.total*(1+Number(state.contingency)/100),2)} USD`,
+      ...(p.intervention.models.includes('sonnet') ? ['* Sonnet 5 excludes temperature interventions.'] : [])
     ].join('\n');
     await copyText(text, 'copyPlanBtn', 'Copy selected plan');
   };
