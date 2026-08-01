@@ -513,6 +513,29 @@
     a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
   }
 
+  async function copyText(text, buttonId, defaultLabel) {
+    let copied = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      area.remove();
+    }
+    $(buttonId).textContent = copied ? 'Copied' : 'Copy failed';
+    setTimeout(() => $(buttonId).textContent = defaultLabel, 1200);
+  }
+
   function renderAll(rebind = true) {
     if (rebind) bindAssumptions();
     renderFilters(); renderAssumptions(); renderPlanTable(); renderSelectedSummary();
@@ -537,16 +560,14 @@
       `Center estimate: ${money(p.total,2)} USD`,
       `Budget with ${state.contingency}% contingency: ${money(p.total*(1+Number(state.contingency)/100),2)} USD`
     ].join('\n');
-    try { await navigator.clipboard.writeText(text); $('copyPlanBtn').textContent = 'Copied'; setTimeout(() => $('copyPlanBtn').textContent = 'Copy selected plan', 1200); }
-    catch { alert(text); }
+    await copyText(text, 'copyPlanBtn', 'Copy selected plan');
   };
   $('addWorkloadBtn').onclick = () => { state.custom.push({name:'Reviewer add-on',model:'luna',rounds:600,reps:1,multiplier:1}); renderCustomWorkloads(); renderCustomSummary(); saveState(); };
   $('clearCustomBtn').onclick = () => { MODEL_ORDER.forEach(id => state.customSelection[id] = {baseline:false,interventions:false}); state.custom = []; renderCustomRows(); renderCustomWorkloads(); renderCustomSummary(); saveState(); };
   $('copyCustomBtn').onclick = async () => {
     const c = customCalc();
     const text = `Custom budget\nCenter estimate: ${money(c.total,2)} USD\nWith ${state.contingency}% contingency: ${money(c.total*(1+Number(state.contingency)/100),2)} USD\nEquivalent rounds: ${fmt(c.rounds)}`;
-    try { await navigator.clipboard.writeText(text); $('copyCustomBtn').textContent = 'Copied'; setTimeout(() => $('copyCustomBtn').textContent = 'Copy summary', 1200); }
-    catch { alert(text); }
+    await copyText(text, 'copyCustomBtn', 'Copy summary');
   };
 
   renderAll();
