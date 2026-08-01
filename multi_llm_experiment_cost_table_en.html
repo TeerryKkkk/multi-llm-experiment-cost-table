@@ -71,8 +71,6 @@
     .badge.blue { border-color: #bdccea; background: #f2f6fd; color: #284d89; }
     .badge.brown { border-color: #d8c5b3; background: #fbf6f1; color: #775438; }
     .tag { display: inline-flex; border-radius: 999px; padding: 3px 7px; font-size: 10px; font-weight: 730; white-space: nowrap; }
-    .tag.recommended { color: var(--good); background: #eaf6ef; }
-    .tag.strongest { color: #6e4910; background: #fff2d9; }
     .tag.full { color: #5e3e83; background: #f2ebfa; }
     .small { color: var(--muted); font-size: 11px; }
     .cost { font-weight: 760; font-size: 15px; }
@@ -336,6 +334,18 @@
   function interventionRoundSummary(models) {
     return models.map(id => `${MODELS[id].short}: ${fmt(interventionRoundsForModel(id))} eq.`).join(' · ');
   }
+  function interventionPlanLabel(intervention) {
+    if (intervention.id === 'luna') return 'Luna interventions';
+    if (intervention.id === 'terra') return 'Terra interventions';
+    if (intervention.id === 'luna_sonnet') return 'Luna + Sonnet 5 API-compatible interventions';
+    if (intervention.id === 'terra_sonnet') return 'Terra + Sonnet 5 API-compatible interventions';
+    return 'No interventions';
+  }
+  function planTitle(plan) {
+    if (plan.intervention.id === 'none') return plan.base.label;
+    const baselineLabel = plan.base.models.map(id => MODELS[id].short).join(' + ');
+    return `${baselineLabel} baseline; ${interventionPlanLabel(plan.intervention)}`;
+  }
 
   function createPlans() {
     const plans = [];
@@ -347,9 +357,6 @@
       const baselineCost = base.models.reduce((sum, m) => sum + baselinePerModelRounds() * modelRoundCost(m), 0);
       const interventionCost = intervention.models.reduce((sum, m) => sum + interventionRoundsForModel(m) * modelRoundCost(m), 0);
       let tag = forcedTag;
-      if (!tag && base.id === 'terra_sonnet' && intervention.id === 'luna') tag = 'recommended';
-      else if (!tag && base.id === 'sol_sonnet' && intervention.id === 'none') tag = 'strongest';
-      else if (!tag && ((base.id === 'luna_sonnet' && intervention.id === 'luna_sonnet') || (base.id === 'terra_sonnet' && intervention.id === 'terra_sonnet'))) tag = 'compatible';
       plans.push({ id, index, base, intervention, baselineCost, interventionCost, total: baselineCost + interventionCost, rounds: baselineRounds + interventionRounds, tag });
       index += 1;
     }
@@ -364,11 +371,14 @@
     return models.map(id => `<span class="badge ${MODELS[id].colorClass}">${MODELS[id].short}</span>`).join('');
   }
   function tagHtml(tag) {
-    if (tag === 'recommended') return '<span class="tag recommended">Recommended balance</span>';
-    if (tag === 'strongest') return '<span class="tag strongest">Highest-capability baseline</span>';
-    if (tag === 'compatible') return '<span class="tag full">API-compatible interventions</span><div class="small">Temperature interventions excluded</div>';
     if (tag === 'full') return '<span class="tag full">Full intervention set</span>';
     return '<span class="small">—</span>';
+  }
+  function planNoteHtml(plan) {
+    if (hasClaudeIntervention(plan.intervention.models)) {
+      return '<span class="tag full">Sonnet API-compatible interventions;</span> <span class="small">temperature interventions excluded</span>';
+    }
+    return tagHtml(plan.tag);
   }
 
   function renderFilters() {
@@ -395,14 +405,14 @@
     tbody.innerHTML = plans.map(p => `
       <tr data-plan="${p.id}" class="${state.selectedPlan === p.id ? 'selected' : ''}">
         <td><input class="radio" type="radio" name="plan" value="${p.id}" ${state.selectedPlan === p.id ? 'checked' : ''}></td>
-        <td><div class="plan-id">${p.id}</div><div class="plan-title">${p.base.label}${p.intervention.id === 'none' ? '' : ' + intervention'}</div></td>
+        <td><div class="plan-id">${p.id}</div><div class="plan-title">${planTitle(p)}</div></td>
         <td>${badges(p.base.models)}<div class="small">Per model: ${fmt(baselinePerModelRounds())} rounds</div></td>
         <td>${badges(p.intervention.models)}${hasClaudeIntervention(p.intervention.models) ? '<div><span class="tag full">API-compatible interventions</span></div><div class="small">Temperature interventions excluded</div>' : ''}<div class="small">${p.intervention.models.length ? interventionRoundSummary(p.intervention.models) : 'Baseline only'}</div></td>
         <td class="right mono">${money(p.baselineCost)}</td>
         <td class="right mono">${p.interventionCost ? money(p.interventionCost) : '—'}</td>
         <td class="right mono cost">${money(p.total)}</td>
         <td class="right mono"><strong>${money(p.total * (1 + Number(state.contingency)/100))}</strong><div class="small">+${state.contingency}%</div></td>
-        <td>${tagHtml(p.tag)}</td>
+        <td>${planNoteHtml(p)}</td>
       </tr>`).join('');
     if (!plans.length) tbody.innerHTML = '<tr><td colspan="9" class="small">No configurations match the current filters.</td></tr>';
     tbody.querySelectorAll('tr[data-plan]').forEach(row => {
@@ -416,7 +426,7 @@
   function renderSelectedSummary() {
     const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
     if (!p) return;
-    $('selectedPlanName').textContent = p.id + ' · ' + p.base.label;
+    $('selectedPlanName').textContent = p.id + ' · ' + planTitle(p);
     $('selectedPlanSub').textContent = p.intervention.id === 'none' ? 'Baseline only: 1,000 rounds × 3' : `Interventions: ${p.intervention.label}`;
     $('selectedCenter').textContent = money(p.total);
     $('selectedBudget').textContent = money(p.total * (1 + Number(state.contingency)/100));
@@ -547,14 +557,14 @@
   $('sortMode').onchange = e => { state.sortMode = e.target.value; renderPlanTable(); saveState(); };
   $('resetFiltersBtn').onclick = () => { state.baselineFilter = 'all'; state.interventionFilter = 'all'; state.sortMode = 'matrix'; renderFilters(); renderPlanTable(); saveState(); };
   $('exportCsvBtn').onclick = () => {
-    const rows = [['Plan ID','Baseline','Intervention','Baseline cost USD','Intervention cost USD','Estimated cost USD',`Budget with ${state.contingency}% contingency USD`,'Total model/equivalent rounds']];
-    createPlans().forEach(p => rows.push([p.id,p.base.label,p.intervention.label,p.baselineCost.toFixed(2),p.interventionCost.toFixed(2),p.total.toFixed(2),(p.total*(1+Number(state.contingency)/100)).toFixed(2),p.rounds.toFixed(0)]));
+    const rows = [['Plan ID','Plan label','Baseline','Intervention','Baseline cost USD','Intervention cost USD','Estimated cost USD',`Budget with ${state.contingency}% contingency USD`,'Total model/equivalent rounds']];
+    createPlans().forEach(p => rows.push([p.id,planTitle(p),p.base.label,p.intervention.label,p.baselineCost.toFixed(2),p.interventionCost.toFixed(2),p.total.toFixed(2),(p.total*(1+Number(state.contingency)/100)).toFixed(2),p.rounds.toFixed(0)]));
     csvDownload('llm_experiment_cost_matrix.csv', rows);
   };
   $('copyPlanBtn').onclick = async () => {
     const p = createPlans().find(x => x.id === state.selectedPlan) || createPlans()[0];
     const text = [
-      `${p.id}: ${p.base.label}`,
+      `${p.id}: ${planTitle(p)}`,
       `Baseline: ${p.base.models.map(x => MODELS[x].short).join(' + ')}, each ${fmt(baselinePerModelRounds())} rounds`,
       `Intervention: ${p.intervention.models.length ? p.intervention.models.map(x => MODELS[x].short).join(' + ') + ' — ' + interventionRoundSummary(p.intervention.models) + (hasClaudeIntervention(p.intervention.models) ? ' — API-compatible interventions; temperature interventions excluded' : '') : 'none'}`,
       `Center estimate: ${money(p.total,2)} USD`,
